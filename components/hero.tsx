@@ -44,7 +44,7 @@ export function Hero() {
           <span className="block text-[16vw] sm:text-[12vw] md:text-[8.4vw]">
             <span className="text-gradient-ember">NO PAIN NO GAIN</span>
           </span>
-          <span className="mt-2 block text-[9.5vw] text-offwhite sm:text-[6.5vw] md:mt-3 md:text-[4.4vw]">
+          <span className="mt-0.5 block text-[7.8vw] text-offwhite sm:text-[5.4vw] md:mt-1 md:text-[3.6vw]">
             SEM DOR SEM GANHO.
           </span>
         </h1>
