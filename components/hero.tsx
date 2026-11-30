@@ -38,10 +38,15 @@ export function Hero() {
           Academia · Est. {brand.founded}
         </span>
 
-        <h1 className="font-display text-[13.5vw] uppercase leading-[0.86] tracking-tight text-offwhite sm:text-[11vw] md:text-[7.2vw]">
-          NO PAIN NO GAIN
-          <br />
-          <span className="text-gradient-ember">SEM DOR SEM GANHO.</span>
+        {/* "No pain no gain" em destaque (vermelho e maior); a tradução embaixo,
+            menor e em branco. */}
+        <h1 className="font-display uppercase leading-[0.86] tracking-tight">
+          <span className="block text-[16vw] sm:text-[12vw] md:text-[8.4vw]">
+            <span className="text-gradient-ember">NO PAIN NO GAIN</span>
+          </span>
+          <span className="mt-2 block text-[9.5vw] text-offwhite sm:text-[6.5vw] md:mt-3 md:text-[4.4vw]">
+            SEM DOR SEM GANHO.
+          </span>
         </h1>
 
         <p className="mt-6 max-w-md text-sm text-offwhite/60 md:text-base">
@@ -49,15 +54,14 @@ export function Hero() {
           Chico&apos;s Gym.
         </p>
 
-        {/* Um embaixo do outro, todos iguais; no computador a coluna fica da
-            largura do botão mais comprido. */}
-        <div className="mt-9 grid w-full gap-3 sm:w-max">
+        {/* Celular: um embaixo do outro. Computador: lado a lado. */}
+        <div className="mt-9 grid w-full gap-3 sm:flex sm:w-auto sm:flex-wrap sm:gap-4">
           {[
             { href: "/planos", label: "Consulte o plano ideal pra você" },
             { href: "/local", label: "Local e Horários" },
             { href: "/treino", label: "Monte seu Treino" },
           ].map((link) => (
-            <Magnetic key={link.href} className="w-full">
+            <Magnetic key={link.href} className="w-full sm:w-auto">
               <Link
                 href={link.href}
                 data-cursor-hover
