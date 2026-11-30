@@ -66,7 +66,7 @@ export function TiltImage({
       ) : (
         <div className="photo-placeholder absolute inset-0 flex flex-col items-center justify-center gap-3 p-5">
           <Image
-            src="/images/brand/logo.jpg"
+            src="/images/brand/logo-circulo.png"
             alt="Chico's Gym"
             width={200}
             height={200}

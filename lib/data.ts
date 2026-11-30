@@ -9,7 +9,8 @@ export const brand = {
   tagline: "Onde disciplina vira resultado.",
   // Frase real da placa de horários na entrada da academia.
   motto: "Disciplina não tem horário, a Chico's Gym também não.",
-  logo: "/images/brand/logo.jpg",
+  // Logo recortada exatamente no anel vermelho, fundo transparente.
+  logo: "/images/brand/logo-circulo.png",
   // Versões com fundo transparente para usar sobre fundo preto: toda branca (a
   // usada na página /qr) e preta com contorno claro (testada lá, guardada).
   logoWhite: "/images/brand/logo-branca.png",
