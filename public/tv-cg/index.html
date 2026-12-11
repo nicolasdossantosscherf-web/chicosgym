@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Chico's Gym</title>
+<link rel="icon" href="/tv-cg/icon.png">
+<!--
+  Tela da TV da Chico's Gym. Página independente do resto do site, feita só com
+  HTML, CSS e JavaScript simples para rodar até em navegador de Smart TV antiga.
+  - Tudo é medido em "rem", e 1rem = 1% da largura de uma tela 16:9: o desenho
+    fica igual em TV HD, Full HD ou 4K, e também em telas com outra proporção.
+  - Horários, feriados, hora certa e frases vêm de /api/tela (mesmos dados do
+    site); a temperatura vem de /api/clima. Sem internet, continua funcionando
+    com os últimos dados (os horários cobrem os próximos 9 dias).
+  - Para testar um horário: ?agora=2026-12-12T13:00 (hora de Brasília).
+-->
+<style>
+@font-face { font-family: "Bebas Neue"; src: url("/tv-cg/fonts/bebas-neue.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Inter"; src: url("/tv-cg/fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+
+html { font-size: 19.2px; background: #000; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { background: #000; color: #ededed; font-family: "Inter", Arial, sans-serif; -webkit-font-smoothing: antialiased; cursor: default; }
+body.idle, body.idle * { cursor: none !important; }
+
+/* Fundo: preto, luz vermelha que respira devagar e vinheta nas bordas. */
+.bg { position: fixed; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; background: #000; }
+.light { position: absolute; border-radius: 50%; will-change: transform; }
+.light-top { width: 120rem; height: 52rem; left: 50%; top: -30rem; margin-left: -60rem;
+  background: radial-gradient(closest-side, rgba(170,3,3,0.55), rgba(170,3,3,0.18) 55%, rgba(170,3,3,0) 100%);
+  -webkit-animation: breathe 18s ease-in-out infinite alternate; animation: breathe 18s ease-in-out infinite alternate; }
+.light-left { width: 60rem; height: 60rem; left: -32rem; bottom: -36rem;
+  background: radial-gradient(closest-side, rgba(170,3,3,0.32), rgba(170,3,3,0) 100%);
+  -webkit-animation: drift-a 30s ease-in-out infinite alternate; animation: drift-a 30s ease-in-out infinite alternate; }
+.light-right { width: 60rem; height: 60rem; right: -32rem; bottom: -36rem;
+  background: radial-gradient(closest-side, rgba(212,32,32,0.26), rgba(212,32,32,0) 100%);
+  -webkit-animation: drift-b 34s ease-in-out infinite alternate; animation: drift-b 34s ease-in-out infinite alternate; }
+.vignette { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,0.75) 100%); }
+.edge { position: fixed; left: 0; right: 0; height: 0.28rem; background: linear-gradient(90deg, rgba(170,3,3,0), #aa0303 25%, #e5484d 50%, #aa0303 75%, rgba(170,3,3,0)); }
+.edge-top { top: 0; }
+.edge-bottom { bottom: 0; }
+
+@-webkit-keyframes breathe { from { -webkit-transform: scale(1); opacity: 0.85; } to { -webkit-transform: scale(1.08); opacity: 1; } }
+@keyframes breathe { from { transform: scale(1); opacity: 0.85; } to { transform: scale(1.08); opacity: 1; } }
+@-webkit-keyframes drift-a { from { -webkit-transform: translate(0, 0); } to { -webkit-transform: translate(6rem, -4rem); } }
+@keyframes drift-a { from { transform: translate(0, 0); } to { transform: translate(6rem, -4rem); } }
+@-webkit-keyframes drift-b { from { -webkit-transform: translate(0, 0); } to { -webkit-transform: translate(-6rem, -3rem); } }
+@keyframes drift-b { from { transform: translate(0, 0); } to { transform: translate(-6rem, -3rem); } }
+
+/* Conteúdo: tudo centralizado. Anda alguns pixels bem devagar pra não marcar a tela da TV. */
+.screen { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; }
+.stage { width: 100rem; text-align: center; -webkit-animation: pixel-shift 900s linear infinite; animation: pixel-shift 900s linear infinite; }
+@-webkit-keyframes pixel-shift { 0%, 100% { -webkit-transform: translate(0, 0); } 25% { -webkit-transform: translate(0.3rem, 0.2rem); } 50% { -webkit-transform: translate(0, 0.35rem); } 75% { -webkit-transform: translate(-0.3rem, 0.2rem); } }
+@keyframes pixel-shift { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(0.3rem, 0.2rem); } 50% { transform: translate(0, 0.35rem); } 75% { transform: translate(-0.3rem, 0.2rem); } }
+
+.kicker { margin: 0; font-family: "Bebas Neue", "Arial Narrow", sans-serif; font-weight: 400; font-size: 3.5rem; line-height: 1; letter-spacing: 0.16em; color: #fff; padding-left: 0.16em; }
+.kicker .dot { display: inline-block; width: 0.9rem; height: 0.9rem; margin: 0 1.6rem 0.55rem; background: #aa0303; -webkit-transform: rotate(45deg); transform: rotate(45deg); box-shadow: 0 0 1.2rem rgba(229,72,77,0.9); vertical-align: middle; }
+
+.url { position: relative; margin: 0.6rem 0 0; font-family: "Bebas Neue", "Arial Narrow", sans-serif; font-weight: 400; font-size: 10.6rem; line-height: 0.92; letter-spacing: 0.015em; white-space: nowrap; }
+.url-glow { position: absolute; left: 0; right: 0; top: 0; color: transparent; text-shadow: 0 0 1.8rem rgba(229,40,40,0.55), 0 0 5rem rgba(170,3,3,0.55); }
+.url-text { position: relative; display: inline-block; color: #e5484d;
+  background-image: linear-gradient(100deg, #aa0303 0%, #d42020 30%, #ff6b5e 46%, #ffd2cc 50%, #ff6b5e 54%, #d42020 70%, #aa0303 100%);
+  background-size: 300% 100%; background-position: 100% 0;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  -webkit-animation: shine 10s ease-in-out infinite; animation: shine 10s ease-in-out infinite; }
+@-webkit-keyframes shine { 0% { background-position: 100% 0; } 22% { background-position: 0% 0; } 100% { background-position: 0% 0; } }
+@keyframes shine { 0% { background-position: 100% 0; } 22% { background-position: 0% 0; } 100% { background-position: 0% 0; } }
+
+.divider { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; width: 48rem; margin: 1rem auto 0; }
+.divider i { display: block; -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; height: 0.16rem; }
+.divider i:first-child { background: linear-gradient(90deg, rgba(170,3,3,0), #aa0303); }
+.divider i:last-child { background: linear-gradient(90deg, #aa0303, rgba(170,3,3,0)); }
+.divider b { display: block; width: 0.8rem; height: 0.8rem; margin: 0 1.2rem; background: #e5484d; -webkit-transform: rotate(45deg); transform: rotate(45deg); box-shadow: 0 0 1rem #aa0303; }
+
+.row { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; margin-top: 2.2rem; }
+.side { width: 18rem; margin: 0; text-align: center; }
+.clock { width: 46rem; margin: 0 3.5rem; }
+.clock svg { display: block; width: 100%; height: auto; overflow: visible; }
+.clock-shadow { -webkit-filter: drop-shadow(0 0 2.4rem rgba(170,3,3,0.35)); filter: drop-shadow(0 0 2.4rem rgba(170,3,3,0.35)); }
+
+.logo { display: block; width: 12.5rem; height: 12.5rem; margin: 0 auto; border-radius: 50%; box-shadow: 0 0 0 0.3rem rgba(170,3,3,0.35), 0 0 3.5rem rgba(170,3,3,0.55); }
+.qr { width: 12.5rem; height: 12.5rem; margin: 0 auto; padding: 0; border-radius: 1.1rem; overflow: hidden; background: #fff; box-shadow: 0 0 0 0.3rem rgba(170,3,3,0.55), 0 0 3.5rem rgba(170,3,3,0.5); }
+.qr img { display: block; width: 100%; height: 100%; }
+.cap { margin: 1.4rem 0 0; font-family: "Bebas Neue", "Arial Narrow", sans-serif; font-size: 2.1rem; line-height: 1; letter-spacing: 0.1em; color: #fff; white-space: nowrap; }
+.sub { margin: 0.55rem 0 0; font-size: 1.05rem; font-weight: 600; letter-spacing: 0.06em; white-space: nowrap; text-transform: uppercase; color: #8d8d8d; }
+
+.ticker { height: 3rem; margin: 2.2rem 0 0; font-family: "Bebas Neue", "Arial Narrow", sans-serif; font-size: 2.6rem; line-height: 3rem; letter-spacing: 0.22em; text-transform: uppercase; color: #d9d9d9; padding-left: 0.22em;
+  -webkit-transition: opacity 0.8s ease, -webkit-transform 0.8s ease; transition: opacity 0.8s ease, transform 0.8s ease; }
+.ticker.out { opacity: 0; -webkit-transform: translateY(0.6rem); transform: translateY(0.6rem); }
+.ticker .sep { display: inline-block; width: 0.6rem; height: 0.6rem; margin: 0 1.4rem 0.45rem; background: #e5484d; -webkit-transform: rotate(45deg); transform: rotate(45deg); vertical-align: middle; }
+
+.hint { position: fixed; top: 1.6rem; right: 1.8rem; padding: 0.7rem 1.3rem; border: 0.1rem solid rgba(255,255,255,0.18); border-radius: 3rem; background: rgba(0,0,0,0.6); font-size: 1.05rem; font-weight: 600; letter-spacing: 0.06em; color: #bdbdbd;
+  -webkit-transition: opacity 1s ease; transition: opacity 1s ease; }
+.hint.hidden { opacity: 0; }
+
+.f-display { font-family: "Bebas Neue", "Arial Narrow", sans-serif; }
+.f-body { font-family: "Inter", Arial, sans-serif; }
+
+@media (prefers-reduced-motion: reduce) {
+  .light, .stage, .url-text { -webkit-animation: none; animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true">
+  <div class="light light-top"></div>
+  <div class="light light-left"></div>
+  <div class="light light-right"></div>
+  <div class="vignette"></div>
+</div>
+<div class="edge edge-top" aria-hidden="true"></div>
+<div class="edge edge-bottom" aria-hidden="true"></div>
+
+<div class="screen">
+  <main class="stage">
+    <p class="kicker"><span class="dot"></span>Acesse nosso site oficial<span class="dot"></span></p>
+    <h1 class="url"><span class="url-glow" aria-hidden="true">CHICOSGYM.COM.BR</span><span class="url-text">CHICOSGYM.COM.BR</span></h1>
+    <div class="divider" aria-hidden="true"><i></i><b></b><i></i></div>
+
+    <section class="row">
+      <figure class="side">
+        <img class="logo" src="/images/brand/logo-circulo.png" alt="Chico's Gym">
+        <p class="cap">Chico's Gym</p>
+        <p class="sub">Três de Maio · RS</p>
+      </figure>
+      <div class="clock clock-shadow" id="clock"></div>
+      <figure class="side">
+        <div class="qr"><img src="/tv-cg/qr-chicosgym.svg" alt="QR Code do site da Chico's Gym"></div>
+        <p class="cap">Aponte a câmera</p>
+        <p class="sub">Wi-Fi · Site · Avaliação</p>
+      </figure>
+    </section>
+
+    <p class="ticker" id="ticker">No pain no gain · Sem dor sem ganho</p>
+  </main>
+</div>
+
+<div class="hint hidden" id="hint">Toque na tela para ativar a tela cheia</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------------
+  // Tamanho: 1rem = 1% da largura de um quadro 16:9 que cabe na tela.
+  // ---------------------------------------------------------------------
+  function fit() {
+    var u = Math.min(window.innerWidth / 100, window.innerHeight / 56.25);
+    document.documentElement.style.fontSize = u + "px";
+  }
+  fit();
+  window.addEventListener("resize", fit);
+
+  // ---------------------------------------------------------------------
+  // Estado (com os últimos dados guardados no aparelho, pra ligar sem internet)
+  // ---------------------------------------------------------------------
+  var STORE_KEY = "chicos-tv-dados";
+  var state = {
+    offset: 0, // diferença entre o relógio do servidor e o da TV (ms)
+    tz: -180, // fuso de Três de Maio em minutos (Brasília = UTC-3)
+    intervals: null, // [[abre, fecha], ...] em ms
+    messages: ["No pain no gain · Sem dor sem ganho"],
+    temperature: null,
+    build: null,
+    loadedAt: Date.now(),
+    reloading: false
+  };
+  try {
+    var saved = JSON.parse(window.localStorage.getItem(STORE_KEY) || "null");
+    if (saved && saved.intervals) {
+      state.tz = saved.tz;
+      state.intervals = saved.intervals;
+      state.messages = saved.messages || state.messages;
+      state.offset = saved.offset || 0;
+    }
+  } catch (e) {}
+
+  function persist() {
+    if (testShift) return; // o modo de teste não mexe nos dados guardados da TV
+    try {
+      window.localStorage.setItem(STORE_KEY, JSON.stringify({ tz: state.tz, intervals: state.intervals, messages: state.messages, offset: state.offset }));
+    } catch (e) {}
+  }
+
+  // Teste: ?agora=2026-12-12T13:00 simula esse horário de Brasília.
+  var testShift = 0;
+  var match = /[?&]agora=([^&]+)/.exec(window.location.search);
+  if (match) {
+    var raw = decodeURIComponent(match[1]);
+    var target = Date.parse(raw + (raw.length <= 16 ? ":00" : "") + "-03:00");
+    if (!isNaN(target)) testShift = target - Date.now();
+  }
+
+  function now() { return Date.now() + state.offset + testShift; }
+
+  function local(ms) {
+    var d = new Date(ms + state.tz * 60000);
+    return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate(), hour: d.getUTCHours(), minute: d.getUTCMinutes(), second: d.getUTCSeconds(), weekday: d.getUTCDay() };
+  }
+  function dayNumber(ms) { return Math.floor((ms + state.tz * 60000) / 86400000); }
+  function pad(n) { return n < 10 ? "0" + n : String(n); }
+
+  // Aberta até quando / fechada abre quando, pelos horários vindos do site.
+  function gymStatus(ms) {
+    var list = state.intervals;
+    if (!list || !list.length) return null;
+    var i;
+    for (i = 0; i < list.length; i++) {
+      if (ms >= list[i][0] && ms < list[i][1]) return { open: true, at: list[i][1] };
+    }
+    for (i = 0; i < list.length; i++) {
+      if (list[i][0] > ms) return { open: false, at: list[i][0], daysAhead: dayNumber(list[i][0]) - dayNumber(ms) };
+    }
+    return null;
+  }
+
+  // ---------------------------------------------------------------------
+  // Relógio de LED (mesmo desenho do relógio do site, igual ao da parede)
+  // ---------------------------------------------------------------------
+  var NS = "http://www.w3.org/2000/svg";
+  var LIT = "#ff2e1f";
+  var OPEN_GREEN = "#22e07a";
+  var T = 9, G = 1.5, DIGIT_W = 56;
+
+  function hSeg(y) {
+    var x0 = 6 + G, x1 = 50 - G;
+    return [x0, y, x0 + T / 2, y - T / 2, x1 - T / 2, y - T / 2, x1, y, x1 - T / 2, y + T / 2, x0 + T / 2, y + T / 2].join(" ");
+  }
+  function vSeg(x, top, bottom) {
+    var y0 = top + G, y1 = bottom - G;
+    return [x, y0, x + T / 2, y0 + T / 2, x + T / 2, y1 - T / 2, x, y1, x - T / 2, y1 - T / 2, x - T / 2, y0 + T / 2].join(" ");
+  }
+  var SEGMENT_NAMES = ["a", "b", "c", "d", "e", "f", "g"];
+  var SEGMENTS = { a: hSeg(6), b: vSeg(50, 6, 50), c: vSeg(50, 50, 94), d: hSeg(94), e: vSeg(6, 50, 94), f: vSeg(6, 6, 50), g: hSeg(50) };
+  var DIGITS = { "0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcdfg", "-": "g" };
+
+  function el(name, attrs, parent, text) {
+    var node = document.createElementNS(NS, name);
+    for (var key in attrs) if (Object.prototype.hasOwnProperty.call(attrs, key)) node.setAttribute(key, attrs[key]);
+    if (text != null) node.appendChild(document.createTextNode(text));
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  function digitWindow(parent, x, y, scale, padding, length) {
+    var gap = 12 * scale;
+    var w = length * DIGIT_W * scale + (length - 1) * gap + padding * 2;
+    var h = 100 * scale + padding * 2;
+    el("rect", { x: x, y: y, width: w, height: h, rx: 8 * scale + 2, fill: "#ffffff", opacity: 0.07 }, parent);
+    var digits = [];
+    for (var i = 0; i < length; i++) {
+      var g = el("g", { transform: "translate(" + (x + padding + i * (DIGIT_W * scale + gap)) + " " + (y + padding) + ") scale(" + scale + ") skewX(-7)" }, parent);
+      SEGMENT_NAMES.forEach(function (name) { el("polygon", { points: SEGMENTS[name], fill: LIT, opacity: 0.08 }, g); });
+      var lit = el("g", { filter: "url(#tv-glow)" }, g);
+      var segs = {};
+      SEGMENT_NAMES.forEach(function (name) { segs[name] = el("polygon", { points: SEGMENTS[name], fill: LIT, style: "display:none" }, lit); });
+      digits.push(segs);
+    }
+    var last = null;
+    return function set(text) {
+      if (text === last) return;
+      last = text;
+      for (var i = 0; i < digits.length; i++) {
+        var on = text ? DIGITS[text.charAt(i)] || "" : "";
+        for (var k = 0; k < SEGMENT_NAMES.length; k++) {
+          digits[i][SEGMENT_NAMES[k]].style.display = on.indexOf(SEGMENT_NAMES[k]) >= 0 ? "" : "none";
+        }
+      }
+    };
+  }
+
+  var svg = el("svg", { viewBox: "0 0 800 460", role: "img", "aria-label": "Relógio da Chico's Gym" });
+  var defs = el("defs", {}, svg);
+  var filter = el("filter", { id: "tv-glow", x: "-30%", y: "-30%", width: "160%", height: "160%" }, defs);
+  el("feGaussianBlur", { stdDeviation: "2.4", result: "blur" }, filter);
+  var merge = el("feMerge", {}, filter);
+  el("feMergeNode", { "in": "blur" }, merge);
+  el("feMergeNode", { "in": "SourceGraphic" }, merge);
+  var grad = el("linearGradient", { id: "tv-panel", x1: "0", y1: "0", x2: "0", y2: "1" }, defs);
+  el("stop", { offset: "0", "stop-color": "#1a1a1b" }, grad);
+  el("stop", { offset: "1", "stop-color": "#070707" }, grad);
+
+  el("rect", { x: 3, y: 3, width: 794, height: 454, rx: 26, fill: "url(#tv-panel)", stroke: "#4a4a4c", "stroke-width": 5 }, svg);
+  el("rect", { x: 12, y: 12, width: 776, height: 436, rx: 19, fill: "none", stroke: "#000", "stroke-width": 2, opacity: 0.6 }, svg);
+  el("polygon", { points: "705,24 738,24 628,436 595,436", fill: "#ffffff", opacity: 0.045 }, svg);
+  el("text", { x: 400, y: 66, "text-anchor": "middle", "class": "f-display", "font-size": 34, "letter-spacing": 4, fill: "#ededed" }, svg, "CHICO'S GYM");
+
+  var setHour = digitWindow(svg, 67, 86, 1.22, 14, 2);
+  var setMinute = digitWindow(svg, 67 + 243.3, 86, 1.22, 14, 2);
+  var setSecond = digitWindow(svg, 67 + 2 * 243.3, 86, 1.22, 14, 2);
+  var colonDots = [];
+  [278.3, 521.6].forEach(function (cx) {
+    var g = el("g", { filter: "url(#tv-glow)" }, svg);
+    colonDots.push(el("circle", { cx: cx, cy: 140, r: 6.5, fill: LIT, opacity: 0.15 }, g));
+    colonDots.push(el("circle", { cx: cx, cy: 182, r: 6.5, fill: LIT, opacity: 0.15 }, g));
+  });
+
+  var statusDotGroup = el("g", { filter: "url(#tv-glow)" }, svg);
+  var statusDot = el("circle", { cx: 62, cy: 291, r: 8, fill: "#555" }, statusDotGroup);
+  var statusText = el("text", { x: 78, y: 298, "font-size": 21, "font-weight": 800, "letter-spacing": 1, fill: "#555", "class": "f-body" }, svg, "- - -");
+  el("rect", { x: 205, y: 268, width: 550, height: 46, rx: 23, fill: "none", stroke: "#d4d4d4", "stroke-width": 2.5 }, svg);
+  var WEEKDAYS = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SAB"];
+  var weekdayTexts = WEEKDAYS.map(function (day, i) {
+    return el("text", { x: 246 + i * 78, y: 299, "text-anchor": "middle", "font-size": 21, "font-weight": 800, "class": "f-body", fill: "#7a7a7a" }, svg, day);
+  });
+
+  var setDay = digitWindow(svg, 52, 336, 0.5, 8, 2);
+  var setMonth = digitWindow(svg, 157, 336, 0.5, 8, 2);
+  var setYear = digitWindow(svg, 262, 336, 0.5, 8, 4);
+  var setTemp = digitWindow(svg, 428, 336, 0.5, 8, 2);
+  el("text", { x: 512, y: 364, "font-size": 24, "font-weight": 800, fill: "#e6e6e6", "class": "f-body" }, svg, "°C");
+  var setNextHour = digitWindow(svg, 572, 336, 0.5, 8, 2);
+  var setNextMinute = digitWindow(svg, 668, 336, 0.5, 8, 2);
+  var smallColonGroup = el("g", { filter: "url(#tv-glow)" }, svg);
+  var smallColon = [
+    el("circle", { cx: 659, cy: 360, r: 3.4, fill: LIT, opacity: 0.15 }, smallColonGroup),
+    el("circle", { cx: 659, cy: 380, r: 3.4, fill: LIT, opacity: 0.15 }, smallColonGroup)
+  ];
+  [["Dia", 90], ["Mês", 195], ["Ano", 334], ["Temp", 467]].forEach(function (item) {
+    el("text", { x: item[1], y: 436, "text-anchor": "middle", "font-size": 24, "font-weight": 700, fill: "#e6e6e6", "class": "f-body" }, svg, item[0]);
+  });
+  var statusLabel = el("text", { x: 659, y: 436, "text-anchor": "middle", "font-size": 20, "font-weight": 700, fill: "#e6e6e6", "class": "f-body" }, svg, "HORÁRIO");
+
+  document.getElementById("clock").appendChild(svg);
+
+  function setText(node, value) { if (node.textContent !== value) node.textContent = value; }
+  function setAttr(node, name, value) { if (node.getAttribute(name) !== String(value)) node.setAttribute(name, value); }
+
+  function temperatureText() {
+    if (state.temperature == null) return null;
+    var text = String(state.temperature);
+    return text.length > 2 ? "--" : (text.length === 1 ? " " + text : text);
+  }
+
+  function render() {
+    var ms = now();
+    var t = local(ms);
+    setHour(pad(t.hour));
+    setMinute(pad(t.minute));
+    setSecond(pad(t.second));
+    for (var i = 0; i < colonDots.length; i++) setAttr(colonDots[i], "opacity", 1);
+    setDay(pad(t.day));
+    setMonth(pad(t.month));
+    setYear(String(t.year));
+    setTemp(temperatureText());
+    for (var d = 0; d < weekdayTexts.length; d++) {
+      setAttr(weekdayTexts[d], "fill", d === t.weekday ? LIT : "#7a7a7a");
+      if (d === t.weekday) setAttr(weekdayTexts[d], "filter", "url(#tv-glow)");
+      else if (weekdayTexts[d].hasAttribute("filter")) weekdayTexts[d].removeAttribute("filter");
+    }
+
+    var status = gymStatus(ms);
+    if (status) {
+      var color = status.open ? OPEN_GREEN : LIT;
+      var next = local(status.at);
+      setAttr(statusDot, "fill", color);
+      setAttr(statusText, "fill", color);
+      setText(statusText, status.open ? "ABERTA" : "FECHADA");
+      setNextHour(pad(next.hour));
+      setNextMinute(pad(next.minute));
+      setAttr(smallColon[0], "opacity", 1);
+      setAttr(smallColon[1], "opacity", 1);
+      setText(statusLabel, status.open ? "FECHA ÀS" : status.daysAhead === 0 ? "ABRE ÀS" : status.daysAhead === 1 ? "ABRE AMANHÃ" : "ABRE");
+    } else {
+      setAttr(statusDot, "fill", "#555");
+      setAttr(statusText, "fill", "#555");
+      setText(statusText, "- - -");
+      setNextHour(null);
+      setNextMinute(null);
+      setAttr(smallColon[0], "opacity", 0.15);
+      setAttr(smallColon[1], "opacity", 0.15);
+      setText(statusLabel, "HORÁRIO");
+    }
+
+    // Recarrega sozinha uma vez por dia, de madrugada (com a internet funcionando).
+    if (t.hour === 4 && t.minute < 10 && Date.now() - state.loadedAt > 3600000) reloadWhenOnline();
+  }
+
+  var lastSecond = -1;
+  function tick() {
+    var second = Math.floor(now() / 1000);
+    if (second !== lastSecond) {
+      lastSecond = second;
+      try { render(); } catch (e) {}
+    }
+  }
+  render();
+  setInterval(tick, 200);
+
+  // ---------------------------------------------------------------------
+  // Frases embaixo (mesmas da faixa do site), trocando a cada 7 segundos
+  // ---------------------------------------------------------------------
+  var ticker = document.getElementById("ticker");
+  var messageIndex = 0;
+  function showMessage(text) {
+    while (ticker.firstChild) ticker.removeChild(ticker.firstChild);
+    var parts = String(text).split(" · ");
+    for (var i = 0; i < parts.length; i++) {
+      if (i > 0) {
+        var sep = document.createElement("span");
+        sep.className = "sep";
+        ticker.appendChild(sep);
+      }
+      ticker.appendChild(document.createTextNode(parts[i]));
+    }
+  }
+  showMessage(state.messages[0]);
+  setInterval(function () {
+    if (state.messages.length < 2) return;
+    ticker.className = "ticker out";
+    setTimeout(function () {
+      messageIndex = (messageIndex + 1) % state.messages.length;
+      showMessage(state.messages[messageIndex]);
+      ticker.className = "ticker";
+    }, 800);
+  }, 7000);
+
+  // ---------------------------------------------------------------------
+  // Dados do site: hora certa, horários, frases e temperatura
+  // ---------------------------------------------------------------------
+  function getJSON(url) {
+    return fetch(url + (url.indexOf("?") >= 0 ? "&" : "?") + "_=" + Date.now(), { cache: "no-store" }).then(function (response) {
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return response.json();
+    });
+  }
+
+  function sync() {
+    var sent = Date.now();
+    return getJSON(testShift ? "/api/tela?de=" + Math.round(now()) : "/api/tela").then(function (data) {
+      var received = Date.now();
+      if (received - sent < 5000) state.offset = data.now - (sent + received) / 2;
+      if (typeof data.tzOffsetMinutes === "number") state.tz = data.tzOffsetMinutes;
+      if (data.intervals && data.intervals.length) state.intervals = data.intervals;
+      if (data.messages && data.messages.length) state.messages = data.messages;
+      persist();
+      // Site publicado de novo: recarrega pra pegar a versão nova da tela.
+      if (state.build && data.build && data.build !== state.build) reload();
+      if (data.build) state.build = data.build;
+      return true;
+    });
+  }
+
+  function loadTemperature() {
+    return getJSON("/api/clima").then(function (data) {
+      if (typeof data.temperature === "number") state.temperature = data.temperature;
+    }).catch(function () {});
+  }
+
+  function reload() {
+    if (state.reloading) return;
+    state.reloading = true;
+    window.location.reload();
+  }
+  function reloadWhenOnline() {
+    if (state.reloading) return;
+    sync().then(reload).catch(function () {});
+  }
+
+  sync().catch(function () {});
+  loadTemperature();
+  setInterval(function () { sync().catch(function () {}); }, 10 * 60 * 1000);
+  setInterval(loadTemperature, 15 * 60 * 1000);
+
+  // ---------------------------------------------------------------------
+  // TV: tela sempre acesa, tela cheia ao tocar, cursor some parado
+  // ---------------------------------------------------------------------
+  var wakeLock = null;
+  function keepAwake() {
+    try {
+      if (navigator.wakeLock && document.visibilityState === "visible" && !wakeLock) {
+        navigator.wakeLock.request("screen").then(function (lock) {
+          wakeLock = lock;
+          lock.addEventListener("release", function () { wakeLock = null; });
+        }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+  keepAwake();
+  document.addEventListener("visibilitychange", keepAwake);
+
+  var root = document.documentElement;
+  var requestFull = root.requestFullscreen || root.webkitRequestFullscreen || root.mozRequestFullScreen || root.msRequestFullscreen;
+  function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement); }
+  function goFull() {
+    keepAwake();
+    if (!requestFull || isFull()) return;
+    try {
+      var result = requestFull.call(root);
+      if (result && result.catch) result.catch(function () {});
+    } catch (e) {}
+  }
+  document.addEventListener("click", goFull);
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Enter" || event.keyCode === 13) goFull();
+  });
+
+  var hint = document.getElementById("hint");
+  if (requestFull && !isFull()) {
+    hint.className = "hint";
+    setTimeout(function () { hint.className = "hint hidden"; }, 12000);
+  }
+  document.addEventListener("fullscreenchange", function () { if (isFull()) hint.className = "hint hidden"; });
+  document.addEventListener("webkitfullscreenchange", function () { if (isFull()) hint.className = "hint hidden"; });
+
+  var idleTimer = null;
+  function wakeCursor() {
+    document.body.className = "";
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(function () { document.body.className = "idle"; }, 3000);
+  }
+  document.addEventListener("mousemove", wakeCursor);
+  wakeCursor();
+})();
+</script>
+</body>
+</html>

@@ -83,6 +83,33 @@ export function gymStatus(time: GymTime): GymStatus {
   throw new Error("Sem horário de abertura na próxima semana")
 }
 
+// Instante (ms) em que o relógio de Três de Maio marca `minutes` minutos depois
+// da meia-noite do dia `date` (data em UTC, como em intervalsFor). Brasília hoje
+// é UTC-3; o ajuste abaixo corrige sozinho se um dia voltar o horário de verão.
+function zonedMs(date: Date, minutes: number) {
+  const wall = date.getTime() + minutes * 60_000
+  let guess = wall + 3 * 3_600_000
+  for (let k = 0; k < 2; k++) {
+    const t = gymTime(new Date(guess))
+    guess += wall - Date.UTC(t.year, t.month - 1, t.day, t.hour, t.minute)
+  }
+  return guess
+}
+
+// Horários de funcionamento como instantes absolutos [abre, fecha] (ms), de
+// ontem até `days` dias pra frente. A tela da TV usa isso pra saber sozinha se
+// está aberta, mesmo se ficar um tempo sem internet.
+export function openIntervals(from: Date, days: number): [number, number][] {
+  const t = gymTime(from)
+  const today = Date.UTC(t.year, t.month - 1, t.day)
+  const result: [number, number][] = []
+  for (let i = -1; i < days; i++) {
+    const date = new Date(today + i * 86_400_000)
+    for (const [start, end] of intervalsFor(date)) result.push([zonedMs(date, start), zonedMs(date, end)])
+  }
+  return result
+}
+
 // 0 = domingo ... 6 = sábado, no dia de Três de Maio.
 export function weekdayOf(time: GymTime) {
   return new Date(Date.UTC(time.year, time.month - 1, time.day)).getUTCDay()
