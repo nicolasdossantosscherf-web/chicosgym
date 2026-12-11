@@ -1,6 +1,6 @@
 "use client"
 
-import { brand } from "@/lib/data"
+import { gymWhatsappUrl } from "@/lib/whatsapp"
 import { Magnetic } from "./magnetic"
 
 // Ícone oficial do WhatsApp (desenho do Simple Icons, domínio público),
@@ -18,7 +18,7 @@ export function FloatingWhatsapp() {
     <div className="page-transition-fixed-whatsapp fixed bottom-6 right-6 z-40">
       <Magnetic strength={0.25}>
         <a
-          href={`https://wa.me/${brand.whatsapp}`}
+          href={gymWhatsappUrl()}
           target="_blank"
           rel="noreferrer"
           data-cursor-hover

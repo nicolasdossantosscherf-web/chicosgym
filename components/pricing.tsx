@@ -3,7 +3,8 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
 import { ArrowRight, Check } from "lucide-react"
-import { plans, brand, trialClass } from "@/lib/data"
+import { plans, trialClass } from "@/lib/data"
+import { gymWhatsappUrl } from "@/lib/whatsapp"
 import { SectionHeading } from "./section-heading"
 import { Reveal } from "./reveal"
 import { Magnetic } from "./magnetic"
@@ -64,7 +65,7 @@ function PlanCard({
 
       <Magnetic className="w-full">
         <a
-          href={`https://wa.me/${brand.whatsapp}?text=${encodeURIComponent(message)}`}
+          href={gymWhatsappUrl(message)}
           target="_blank"
           rel="noreferrer"
           data-cursor-hover
@@ -113,7 +114,7 @@ export function Pricing() {
               }
               features={trialClass.features}
               cta="Agendar"
-              message="Olá! Quero agendar minha aula experimental gratuita na Chico's Gym."
+              message="Quero agendar minha aula experimental gratuita."
             />
           </Reveal>
 
@@ -133,7 +134,7 @@ export function Pricing() {
                   highlight={plan.highlight}
                   features={plan.features}
                   cta="Matricular"
-                  message={`Quero o plano ${plan.label} da Chico's Gym`}
+                  message={`Quero fazer o plano ${plan.label}.`}
                   details={
                     <>
                       {plan.months > 1 ? (

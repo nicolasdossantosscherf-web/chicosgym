@@ -5,12 +5,13 @@ import Image from "next/image"
 import Link from "next/link"
 import { Camera, Check, ChevronDown, ChevronRight, Copy, Globe, MessageCircle, Star, Wifi } from "lucide-react"
 import { brand, guestWifi } from "@/lib/data"
+import { gymWhatsappUrl } from "@/lib/whatsapp"
 
 const OPTION_CLASS =
   "flex w-full items-center gap-4 rounded-xl border border-line bg-carbon p-4 text-left transition-colors hover:border-orange/60 active:bg-carbon-2"
 
 const INSTAGRAM_URL = brand.socials.find((social) => social.label === "Instagram")?.href
-const WHATSAPP_URL = `https://wa.me/${brand.whatsapp}`
+const WHATSAPP_URL = gymWhatsappUrl()
 
 export function QrHub() {
   const [wifiOpen, setWifiOpen] = useState(false)

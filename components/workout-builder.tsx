@@ -20,7 +20,7 @@ import {
   Trash2,
   X,
 } from "lucide-react"
-import { brand } from "@/lib/data"
+import { gymWhatsappUrl } from "@/lib/whatsapp"
 import { lenisStore } from "@/lib/lenis-store"
 import { clearSavedWorkout, saveWorkout, useSavedWorkout } from "@/lib/saved-workout"
 import {
@@ -215,7 +215,7 @@ function gymMessage(workout: GeneratedWorkout) {
   const rules = prescription(profile)
   const goal = workoutGoals.find((g) => g.id === profile.goal)
   const lines = [
-    `Oi! Sou ${profile.name} e montei meu treino no "Monte seu Treino" do site da Chico's Gym.`,
+    `Sou ${profile.name} e montei meu treino no "Monte seu Treino".`,
     `*Treino:* ${profile.days} dias por semana (${workout.days.map((d) => d.title).join(", ")})`,
   ]
   if (goal) lines.push(`*Objetivo:* ${goal.label}`)
@@ -1077,7 +1077,7 @@ function WorkoutResult({
         </p>
         <div className="flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
           <a
-            href={`https://wa.me/${brand.whatsapp}?text=${encodeURIComponent(gymMessage(workout))}`}
+            href={gymWhatsappUrl(gymMessage(workout))}
             target="_blank"
             rel="noreferrer"
             data-cursor-hover

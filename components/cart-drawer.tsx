@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ArrowLeft, Check, MapPin, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react"
 import { brand, shopPaymentMethods, type ShopPaymentMethodId } from "@/lib/data"
+import { gymWhatsappUrl } from "@/lib/whatsapp"
 import {
   emailDomainError,
   emailDomainExists,
@@ -158,7 +159,7 @@ export function CartDrawer() {
     }
 
     const message = [
-      "*Novo pedido — Loja Chico's Gym*",
+      "Quero fazer este pedido na loja:",
       "",
       ...lines.map((l) => {
         const variant = l.variant ? ` (${l.product.variantLabel ?? "Opção"}: ${l.variant.label})` : ""
@@ -175,7 +176,7 @@ export function CartDrawer() {
       `*E-mail:* ${email}`,
     ].join("\n")
 
-    window.open(`https://wa.me/${brand.whatsapp}?text=${encodeURIComponent(message)}`, "_blank")
+    window.open(gymWhatsappUrl(message), "_blank")
     setStep("sent")
   }
 

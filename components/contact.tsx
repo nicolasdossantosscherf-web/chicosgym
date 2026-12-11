@@ -3,6 +3,7 @@
 import { FormEvent, InputHTMLAttributes, useState } from "react"
 import { Camera, Send } from "lucide-react"
 import { brand } from "@/lib/data"
+import { gymWhatsappUrl } from "@/lib/whatsapp"
 import { formatPhone, sanitize, validateName, validatePhone } from "@/lib/validation"
 import { SectionHeading } from "./section-heading"
 import { Reveal } from "./reveal"
@@ -52,8 +53,8 @@ export function Contact() {
       setShowErrors(true)
       return
     }
-    const message = `Olá! Meu nome é ${name.trim()}, meu WhatsApp é ${formatPhone(phone)} e meu objetivo é: ${goal.trim()}.`
-    window.open(`https://wa.me/${brand.whatsapp}?text=${encodeURIComponent(message)}`, "_blank")
+    const message = `Meu nome é ${name.trim()}, meu WhatsApp é ${formatPhone(phone)} e meu objetivo é: ${goal.trim()}.`
+    window.open(gymWhatsappUrl(message), "_blank")
   }
 
   return (
