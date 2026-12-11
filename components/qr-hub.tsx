@@ -33,10 +33,17 @@ export function QrHub() {
         />
         <p className="mt-7 text-[11px] font-semibold uppercase tracking-[0.3em] text-ember">Bem-vindo à</p>
         <h1 className="mt-1 font-display text-5xl uppercase tracking-wide text-offwhite">Chico&apos;s Gym</h1>
-        <p className="mt-2 text-sm font-medium text-ember">Você quer ser um vencedor?</p>
       </header>
 
       <nav aria-label="Opções" className="relative mt-9 flex flex-col gap-3">
+        <Link href="/" data-cursor-hover className={OPTION_CLASS}>
+          <OptionIcon>
+            <Globe size={22} />
+          </OptionIcon>
+          <OptionText title="Conhecer o site" description="Planos, treinos, loja e horários" />
+          <ChevronRight size={20} className="ml-auto shrink-0 text-offwhite/50" />
+        </Link>
+
         <div className={`rounded-xl border bg-carbon transition-colors ${wifiOpen ? "border-orange/60" : "border-line"}`}>
           <button
             type="button"
@@ -59,14 +66,6 @@ export function QrHub() {
             <WifiDetails />
           </div>
         </div>
-
-        <Link href="/" data-cursor-hover className={OPTION_CLASS}>
-          <OptionIcon>
-            <Globe size={22} />
-          </OptionIcon>
-          <OptionText title="Conhecer o site" description="Planos, treinos, loja e horários" />
-          <ChevronRight size={20} className="ml-auto shrink-0 text-offwhite/50" />
-        </Link>
 
         <a href={brand.googleReviewUrl} rel="noreferrer" data-cursor-hover className={OPTION_CLASS}>
           <OptionIcon>
@@ -97,8 +96,8 @@ export function QrHub() {
 
       {/* Mesma frase e estilo do título da página inicial, numa linha só: o tamanho
           acompanha a largura da tela para caber até em celular de 320px. */}
-      <p className="relative mt-auto whitespace-nowrap pt-12 text-center font-display text-[min(8.4vw,36px)] uppercase leading-none tracking-tight text-offwhite">
-        Onde disciplina <span className="text-gradient-ember">vira resultado.</span>
+      <p className="relative mt-auto whitespace-nowrap pt-12 text-center font-display text-[min(13vw,56px)] uppercase leading-none tracking-tight">
+        <span className="text-gradient-ember">No pain no gain</span>
       </p>
     </div>
   )
