@@ -211,7 +211,7 @@ export const trialClass = {
   features: ["Totalmente gratuita", "Sem compromisso de matrícula", "Conheça a estrutura e a equipe"],
 }
 
-// Tabela real, confirmada pela Chico's Gym.
+// Tabela real, do panfleto atual da Chico's Gym (dezembro de 2026).
 export const plans: Plan[] = [
   {
     id: "mensal",
@@ -221,26 +221,19 @@ export const plans: Plan[] = [
     features: ["Renova todo mês", "Sem taxa de matrícula", "Acesso completo à academia"],
   },
   {
-    id: "semestral",
-    label: "Semestral",
-    months: 6,
-    monthlyPrice: 135,
-    features: ["Sem taxa de matrícula", "Acesso completo à academia"],
+    id: "trimestral",
+    label: "Trimestral",
+    months: 3,
+    monthlyPrice: 120,
+    features: ["Plano de 3 meses", "Sem taxa de matrícula", "Acesso completo à academia"],
   },
   {
     id: "anual",
-    label: "Anual",
-    months: 12,
-    monthlyPrice: 120,
-    highlight: true,
-    features: ["Sem taxa de matrícula", "Acesso completo à academia"],
-  },
-  {
-    id: "grupo",
-    label: "Grupo",
+    label: "Anual Individual",
     months: 12,
     monthlyPrice: 100,
-    features: ["Valor por pessoa, em grupos de 3", "Sem taxa de matrícula", "Acesso completo à academia"],
+    highlight: true,
+    features: ["Plano de 12 meses", "Sem taxa de matrícula", "Acesso completo à academia"],
   },
 ]
 

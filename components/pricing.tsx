@@ -93,7 +93,7 @@ export function Pricing() {
           description="Sem taxa de matrícula em nenhum plano. Alunos ainda ganham desconto com a nutricionista parceira, com atendimento presencial na própria academia."
         />
 
-        <div className="mt-14 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div className="mt-14 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <Reveal className="h-full">
             <PlanCard
               label={trialClass.label}
@@ -138,7 +138,7 @@ export function Pricing() {
                     <>
                       {plan.months > 1 ? (
                         <p className="mt-2 text-xs text-offwhite/50">
-                          {formatBRL(total)} cobrados a cada {plan.months} meses
+                          {formatBRL(total)} no total ({plan.months} meses)
                         </p>
                       ) : (
                         <p className="mt-2 text-xs text-offwhite/50">Sem fidelidade</p>
